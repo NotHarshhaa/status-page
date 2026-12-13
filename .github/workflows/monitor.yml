@@ -36,7 +36,7 @@ jobs:
       - name: Check every site
         run: node src/monitor/run.ts "$RUNNER_TEMP/history.json"
         env:
-          GITHUB_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
 
       # The data branch always holds a single commit, so the repository does not grow.
       - name: Publish the results
