@@ -1,0 +1,49 @@
+name: Monitor
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# Two runs at once would overwrite each other's results.
+concurrency: monitor
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Read the history so far
+        run: |
+          code=0
+          git ls-remote --exit-code --heads origin data || code=$?
+          if [ "$code" -eq 0 ]; then
+            git fetch --depth=1 origin data
+            git show FETCH_HEAD:history.json > "$RUNNER_TEMP/history.json"
+          elif [ "$code" -ne 2 ]; then
+            exit "$code" # GitHub could not be reached. Stop, so the history is not replaced.
+          fi
+
+      - name: Check every site
+        run: node src/monitor/run.ts "$RUNNER_TEMP/history.json"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+      # The data branch always holds a single commit, so the repository does not grow.
+      - name: Publish the results
+        run: |
+          git switch --orphan data-new
+          cp "$RUNNER_TEMP/history.json" history.json
+          echo '{ "git": { "deploymentEnabled": false } }' > vercel.json
+          git add history.json vercel.json
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit --quiet -m 'Update monitoring data'
+          git push --quiet --force origin HEAD:refs/heads/data
