@@ -316,7 +316,8 @@
   justify-content: center;
   gap: 0.5rem;
   min-height: 3rem;
-  padding: 0 1.5rem;
+  padding: 0 1.25rem;
+  white-space: nowrap;
   border-radius: 1.5rem;
   background-color: var(--signal);
   color: var(--primary-foreground);

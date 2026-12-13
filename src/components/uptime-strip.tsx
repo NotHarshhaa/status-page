@@ -35,13 +35,47 @@ const usePhone = () =>
     () => false
   )
 
-export function UptimeStrip({ days, name, now }: { days: Day[]; name: string; now: number }) {
-  const length = usePhone() ? PHONE_DAYS : KEEP_DAYS
+function cellsOf(days: Day[], now: number, length: number) {
   const byDate = new Map(days.map((day) => [day.date, day]))
-  const cells = Array.from({ length }, (_, index) => {
+  return Array.from({ length }, (_, index) => {
     const date = new Date(now - (length - 1 - index) * DAY_MS).toISOString().slice(0, 10)
     return { date, day: byDate.get(date) }
   })
+}
+
+/** One bar for each day. Only a picture: the text around it carries the figures. */
+export function UptimeBars({
+  days,
+  now,
+  length,
+  active,
+  className
+}: {
+  days: Day[]
+  now: number
+  length: number
+  active?: number
+  className?: string
+}) {
+  return (
+    <div aria-hidden className={cn('flex items-end gap-0.5', className)}>
+      {cellsOf(days, now, length).map(({ date, day }, position) => (
+        <span
+          key={date}
+          className={cn(
+            'min-w-0 flex-1 rounded-[3px] transition-opacity',
+            STATES[stateOf(day)].className,
+            active !== undefined && active !== position && 'opacity-45'
+          )}
+        />
+      ))}
+    </div>
+  )
+}
+
+export function UptimeStrip({ days, name, now }: { days: Day[]; name: string; now: number }) {
+  const length = usePhone() ? PHONE_DAYS : KEEP_DAYS
+  const cells = cellsOf(days, now, length)
   const { index, handlers } = useScrub(length, (share) => Math.floor(share * length))
   const active = index === undefined ? undefined : cells[index]
   const percent = uptime(days)
@@ -52,18 +86,9 @@ export function UptimeStrip({ days, name, now }: { days: Day[]; name: string; no
         {...handlers}
         role="group"
         aria-label={`${name} uptime by day. ${percent === undefined ? 'No data yet' : `${formatUptime(percent)} overall`}. Use the arrow keys to read each day.`}
-        className="flex h-10 touch-pan-y items-end gap-0.5 rounded-sm"
+        className="touch-pan-y rounded-sm"
       >
-        {cells.map(({ date, day }, position) => (
-          <span
-            key={date}
-            className={cn(
-              'min-w-0 flex-1 rounded-[3px] transition-opacity',
-              STATES[stateOf(day)].className,
-              index !== undefined && index !== position && 'opacity-45'
-            )}
-          />
-        ))}
+        <UptimeBars days={days} now={now} length={length} active={index} className="h-12" />
       </div>
       <p aria-live="polite" className="mt-1.5 flex min-h-6 justify-between gap-4 text-sm text-muted-foreground">
         {active ? (

@@ -1,15 +1,12 @@
 const date = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
-const dateTime = new Intl.DateTimeFormat('en-GB', {
-  day: 'numeric',
-  month: 'short',
-  hour: '2-digit',
-  minute: '2-digit',
-  timeZone: 'UTC'
-})
+const dateTime = (timeZone?: string) =>
+  new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone })
 
 export const formatDate = (value: string) => date.format(new Date(value))
-export const formatTime = (value: string) => `${dateTime.format(new Date(value))} UTC`
-export const formatMs = (ms: number) => (ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`)
+/** In the visitor's own time zone. The server does not know it, see the Time component. */
+export const formatTime = (value: string) => dateTime().format(new Date(value))
+export const formatTimeUtc = (value: string) => `${dateTime('UTC').format(new Date(value))} UTC`
+export const formatMs = (ms: number) => (ms < 1000 ? `${ms} ms` : `${Number((ms / 1000).toFixed(1))} s`)
 
 export function formatDuration(ms: number): string {
   const minutes = Math.max(1, Math.round(ms / 60_000))

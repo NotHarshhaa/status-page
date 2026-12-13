@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { emptySite, formatUptime, recordCheck, uptime, type SiteHistory } from './history.ts'
+import { emptySite, formatUptime, lastDays, recordCheck, recordedState, uptime, uptimeToday, type SiteHistory } from './history.ts'
 
 const up = (ms: number) => ({ ok: true, ms })
 const down = (reason = 'No answer') => ({ ok: false, ms: null, reason })
@@ -33,6 +33,14 @@ describe('recordCheck', () => {
     ])
   })
 
+  it('marks the end of an outage as unsure when checks were missed', () => {
+    const site = replay([
+      ['2026-12-13T10:00:00Z', down()],
+      ['2026-12-13T16:00:00Z', up(100)]
+    ])
+    expect(site.incidents[0]).toMatchObject({ end: '2026-12-13T16:00:00.000Z', endUnsure: true })
+  })
+
   it('keeps 24 hours of checks and 90 days of totals', () => {
     const start = Date.parse('2026-01-01T00:00:00Z')
     const hours = Array.from({ length: 24 * 100 }, (_, hour) => new Date(start + hour * 3_600_000).toISOString())
@@ -48,5 +56,27 @@ describe('uptime', () => {
     expect(uptime([{ date: 'x', checks: 4, up: 3, ms: 1 }])).toBe(75)
     expect(formatUptime(99.999)).toBe('99.99%')
     expect(formatUptime(100)).toBe('100%')
+  })
+})
+
+describe('recent results', () => {
+  const now = Date.parse('2026-12-14T09:00:00Z')
+  const site = replay([
+    ['2026-12-12T09:00:00Z', down()],
+    ['2026-12-13T08:00:00Z', down()],
+    ['2026-12-14T08:00:00Z', up(50)],
+    ['2026-12-14T08:50:00Z', down()]
+  ])
+
+  it('counts only the time that was asked for', () => {
+    expect(uptimeToday(site.checks, now)).toBe(50)
+    expect(uptimeToday([], now)).toBeUndefined()
+    expect(lastDays(site.days, 2, now).map(({ date }) => date)).toEqual(['2026-12-13', '2026-12-14'])
+  })
+
+  it('does not call a site up or down on old results', () => {
+    expect(recordedState(site, now)).toBe('down')
+    expect(recordedState(site, now + 3 * 3_600_000)).toBe('unknown')
+    expect(recordedState(emptySite(), now)).toBe('unknown')
   })
 })

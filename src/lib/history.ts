@@ -3,6 +3,8 @@ import type { CheckResult } from './check.ts'
 export const KEEP_DAYS = 90
 const KEEP_CHECKS_MS = 24 * 60 * 60 * 1000
 const KEEP_INCIDENTS = 20
+/** The monitor runs every 10 minutes, but GitHub can start it late. */
+export const STALE_MS = 2 * 60 * 60 * 1000
 
 export interface Day {
   /** UTC date, such as 2026-12-13. */
@@ -17,6 +19,8 @@ export interface Incident {
   start: string
   /** Missing while the site is still down. */
   end?: string
+  /** The monitor was not running when the site came back, so the outage may have been shorter. */
+  endUnsure?: true
   reason: string
 }
 
@@ -61,7 +65,9 @@ export function recordCheck(site: SiteHistory, result: CheckResult, now: Date): 
 
   const incidents = [...site.incidents]
   const open = incidents[0] && !incidents[0].end ? incidents[0] : undefined
-  if (result.ok && open) incidents[0] = { ...open, end: at }
+  const last = site.checks.at(-1)
+  const missed = last && now.getTime() - Date.parse(last[0]) > STALE_MS
+  if (result.ok && open) incidents[0] = { ...open, end: at, ...(missed && { endUnsure: true }) }
   if (!result.ok) {
     const reason = result.reason ?? 'The site did not answer'
     if (open) incidents[0] = { ...open, reason }
@@ -80,6 +86,27 @@ export function recordCheck(site: SiteHistory, result: CheckResult, now: Date): 
 export function uptime(days: Day[]): number | undefined {
   const checks = days.reduce((total, day) => total + day.checks, 0)
   return checks ? (days.reduce((total, day) => total + day.up, 0) / checks) * 100 : undefined
+}
+
+/** Uptime over the last 24 hours. Undefined before the first check. */
+export function uptimeToday(checks: SiteHistory['checks'], now: number): number | undefined {
+  const recent = checks.filter(([at]) => now - Date.parse(at) < KEEP_CHECKS_MS)
+  return recent.length ? (recent.filter(([, ms]) => ms !== null).length / recent.length) * 100 : undefined
+}
+
+/** The days that are at most this many days old, today included. */
+export function lastDays(days: Day[], count: number, now: number): Day[] {
+  const first = new Date(now - (count - 1) * KEEP_CHECKS_MS).toISOString().slice(0, 10)
+  return days.filter(({ date }) => date >= first)
+}
+
+export type State = 'up' | 'down' | 'unknown'
+
+/** What the monitor saw last. Unknown when it has not run for a while. */
+export function recordedState({ checks }: SiteHistory, now: number): State {
+  const last = checks.at(-1)
+  if (!last || now - Date.parse(last[0]) > STALE_MS) return 'unknown'
+  return last[1] === null ? 'down' : 'up'
 }
 
 /** Never rounds up to 100, so a short outage stays visible. */
