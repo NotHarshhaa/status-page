@@ -1,5 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import { emptySite, formatUptime, lastDays, recordCheck, recordedState, uptime, uptimeToday, type SiteHistory } from './history.ts'
+import {
+  averageLoad,
+  byMonth,
+  emptySite,
+  formatUptime,
+  lastDays,
+  monitoredSince,
+  outageLength,
+  recordCheck,
+  recordedState,
+  uptime,
+  uptimeToday,
+  type SiteHistory
+} from './history.ts'
 
 const up = (ms: number) => ({ ok: true, ms })
 const down = (reason = 'No answer') => ({ ok: false, ms: null, reason })
@@ -56,6 +69,44 @@ describe('uptime', () => {
     expect(uptime([{ date: 'x', checks: 4, up: 3, ms: 1 }])).toBe(75)
     expect(formatUptime(99.999)).toBe('99.99%')
     expect(formatUptime(100)).toBe('100%')
+  })
+})
+
+describe('averageLoad', () => {
+  it('weighs days by their successful checks, and skips days without a time', () => {
+    const days = [
+      { date: 'a', checks: 3, up: 3, ms: 100 },
+      { date: 'b', checks: 2, up: 1, ms: 500 },
+      { date: 'c', checks: 4, up: 0, ms: null }
+    ]
+    expect(averageLoad(days)).toBe(200)
+    expect(averageLoad([])).toBeUndefined()
+  })
+})
+
+describe('byMonth', () => {
+  const site = replay([
+    ['2026-11-30T23:50:00Z', down()],
+    ['2026-12-01T00:10:00Z', up(100)],
+    ['2026-12-02T10:00:00Z', down()]
+  ])
+
+  it('puts an outage in the month it began, newest month first', () => {
+    const months = byMonth(site.days, site.incidents)
+    expect(months.map(({ month, uptime, incidents }) => [month, uptime, incidents.length])).toEqual([
+      ['2026-12', 50, 1],
+      ['2026-11', 0, 1]
+    ])
+  })
+
+  it('measures an open outage up to now', () => {
+    expect(outageLength(site.incidents[0]!, Date.parse('2026-12-02T11:00:00Z'))).toBe(3_600_000)
+    expect(outageLength(site.incidents[1]!, Date.parse('2026-12-31T00:00:00Z'))).toBe(1_200_000)
+  })
+
+  it('dates monitoring from the first check of the site, not of the monitor', () => {
+    expect(monitoredSince(site, '2026-01-01T00:00:00Z')).toBe('2026-11-30')
+    expect(monitoredSince(emptySite(), '2026-01-01T00:00:00Z')).toBeUndefined()
   })
 })
 

@@ -100,6 +100,34 @@ export function lastDays(days: Day[], count: number, now: number): Day[] {
   return days.filter(({ date }) => date >= first)
 }
 
+/** Average load time over these days, where a day counts for as many checks as it had. */
+export function averageLoad(days: Day[]): number | undefined {
+  const timed = days.filter(({ ms }) => ms !== null)
+  const checks = timed.reduce((total, { up }) => total + up, 0)
+  return checks ? Math.round(timed.reduce((total, { ms, up }) => total + ms! * up, 0) / checks) : undefined
+}
+
+/** How long an outage lasted, or has lasted so far. */
+export const outageLength = ({ start, end }: Incident, now: number) => (end ? Date.parse(end) : now) - Date.parse(start)
+
+/** Days and incidents by UTC month, newest first. An incident belongs to the month it began in. */
+export function byMonth<T extends Incident>(days: Day[], incidents: T[]) {
+  const dates = [...days.map(({ date }) => date), ...incidents.map(({ start }) => start)]
+  return [...new Set(dates.map((at) => at.slice(0, 7)))]
+    .sort()
+    .reverse()
+    .map((month) => ({
+      month,
+      uptime: uptime(days.filter(({ date }) => date.startsWith(month))),
+      incidents: incidents.filter(({ start }) => start.startsWith(month))
+    }))
+}
+
+/** When monitoring of this site began. Sites can join later than the monitor itself. */
+export function monitoredSince({ days }: SiteHistory, startedAt?: string): string | undefined {
+  return days.length < KEEP_DAYS ? days[0]?.date : startedAt
+}
+
 export type State = 'up' | 'down' | 'unknown'
 
 /** What the monitor saw last. Unknown when it has not run for a while. */

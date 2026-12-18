@@ -37,3 +37,6 @@ next-env.d.ts
 
 # local monitoring data
 /history.json
+
+# cloudflare
+.wrangler/

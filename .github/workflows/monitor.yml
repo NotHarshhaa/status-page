@@ -1,7 +1,8 @@
 name: Monitor
 
 on:
-  # GitHub skips scheduled runs when it is busy, most of all at round minutes.
+  # GitHub skips most scheduled runs, so this is only a backup. The Worker in scheduler/ starts the
+  # workflow every 10 minutes through workflow_dispatch.
   schedule:
     - cron: '3,13,23,33,43,53 * * * *'
   push:

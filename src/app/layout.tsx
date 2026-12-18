@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { Google_Sans_Code, Google_Sans_Flex } from 'next/font/google'
 import Image from 'next/image'
 import Link from 'next/link'
+import { History as HistoryIcon } from 'lucide-react'
 import { Analytics } from '@vercel/analytics/next'
 import { ThemeProvider } from '@/components/theme-provider'
 import { ThemeToggle } from '@/components/theme-toggle'
@@ -65,7 +66,16 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 <Image src="/logo.svg" alt="" width={28} height={28} priority className="size-7" />
                 Harshhaa status
               </Link>
-              <ThemeToggle />
+              <div className="flex items-center gap-3 sm:gap-5">
+                <Link
+                  href="/history"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-full px-3 font-medium state-layer"
+                >
+                  <HistoryIcon aria-hidden className="size-5" />
+                  <span className="max-sm:sr-only">History</span>
+                </Link>
+                <ThemeToggle />
+              </div>
             </div>
           </header>
           <main className="site-shell pt-2 pb-14">{children}</main>

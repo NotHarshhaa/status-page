@@ -2,6 +2,10 @@ const date = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', 
 const dateTime = (timeZone?: string) =>
   new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone })
 
+const month = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+
+/** Takes a month such as 2026-12. */
+export const formatMonth = (value: string) => month.format(new Date(`${value}-01T00:00:00Z`))
 export const formatDate = (value: string) => date.format(new Date(value))
 /** In the visitor's own time zone. The server does not know it, see the Time component. */
 export const formatTime = (value: string) => dateTime().format(new Date(value))

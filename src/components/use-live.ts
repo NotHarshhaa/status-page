@@ -8,8 +8,8 @@ import type { SiteHistory } from '@/lib/history'
 
 const REFRESH_MS = 60_000
 
-/** Checks the sites now, and again every minute while the page is in view. */
-export function useLive(serverTime: number) {
+/** Checks the sites now, and again every minute while the page is in view, or always with `background`. */
+export function useLive(serverTime: number, background = false) {
   const router = useRouter()
   const [live, setLive] = useState<LiveStatus>()
   const [checking, setChecking] = useState(true)
@@ -33,13 +33,16 @@ export function useLive(serverTime: number) {
 
   useEffect(() => {
     void refresh()
+  }, [refresh])
+
+  useEffect(() => {
     const timer = window.setInterval(() => {
-      if (document.visibilityState !== 'visible') return
+      if (!background && document.visibilityState !== 'visible') return
       void refresh()
       router.refresh() // also brings in what the monitor recorded since
     }, REFRESH_MS)
     return () => window.clearInterval(timer)
-  }, [refresh, router])
+  }, [refresh, router, background])
 
   return { live, checking, failed, now, refresh }
 }

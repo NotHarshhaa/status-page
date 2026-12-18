@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { formatDate, formatMs, formatTime } from '@/lib/format'
 import { KEEP_DAYS, type Deployment, type SiteHistory } from '@/lib/history'
-import { cn } from '@/lib/utils'
+import { Segmented } from './parts'
 import { useScrub } from './use-scrub'
 
 const DAY_MS = 86_400_000
@@ -70,28 +70,18 @@ export function Sparkline({ checks, now }: { checks: SiteHistory['checks']; now:
   )
 }
 
-const RANGES = { day: '24 hours', all: `${KEEP_DAYS} days` }
+const RANGES: { id: 'day' | 'all'; label: string }[] = [
+  { id: 'day', label: '24 hours' },
+  { id: 'all', label: `${KEEP_DAYS} days` }
+]
 
 export function LoadChart({ history, name, now }: { history: SiteHistory; name: string; now: number }) {
-  const [range, setRange] = useState<keyof typeof RANGES>('day')
+  const [range, setRange] = useState<'day' | 'all'>('day')
   const shared = { deployments: history.deployments, name, now }
   return (
     <div className="rounded-2xl bg-card p-5 sm:p-6">
-      <div role="group" aria-label="Time shown" className="mb-4 flex w-fit gap-0.5 rounded-full bg-muted p-1">
-        {(Object.keys(RANGES) as (keyof typeof RANGES)[]).map((id) => (
-          <button
-            key={id}
-            type="button"
-            aria-pressed={range === id}
-            onClick={() => setRange(id)}
-            className={cn(
-              'min-h-10 rounded-full px-4 text-sm font-medium transition-colors',
-              range === id ? 'bg-card text-foreground' : 'text-muted-foreground hover:text-foreground'
-            )}
-          >
-            {RANGES[id]}
-          </button>
-        ))}
+      <div className="mb-4">
+        <Segmented label="Time shown" options={RANGES} value={range} onChange={setRange} />
       </div>
       {range === 'day' ? (
         <Plot key="day" readings={history.checks} span={DAY_MS} describe={formatTime} {...shared} />

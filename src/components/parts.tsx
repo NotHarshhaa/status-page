@@ -91,6 +91,47 @@ export function Figures({ items }: { items: { label: string; value: string; note
   )
 }
 
+/** A row of choices where exactly one is on. */
+export function Segmented<T extends string>({
+  label,
+  options,
+  value,
+  onChange
+}: {
+  label: string
+  options: { id: T; label: string; icon?: typeof Check }[]
+  value: T
+  onChange: (value: T) => void
+}) {
+  return (
+    <div role="group" aria-label={label} className="flex w-fit gap-0.5 rounded-full bg-muted p-1">
+      {options.map(({ id, label, icon: Icon }) => (
+        <button
+          key={id}
+          type="button"
+          aria-pressed={value === id}
+          aria-label={Icon && label}
+          title={Icon && label}
+          onClick={() => onChange(id)}
+          className={cn(
+            'min-h-10 rounded-full px-4 text-sm font-medium transition-colors',
+            value === id ? 'bg-card text-foreground' : 'text-muted-foreground hover:text-foreground'
+          )}
+        >
+          {Icon ? <Icon aria-hidden className="size-5" /> : label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** Material filter chip, for links and buttons. */
+export const chip = (active: boolean) =>
+  cn(
+    'inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-4 font-medium whitespace-nowrap transition-colors',
+    active ? 'bg-primary text-primary-foreground' : 'bg-card text-foreground hover:bg-tonal hover:text-tonal-foreground'
+  )
+
 export function Notice({ children }: { children: ReactNode }) {
   return (
     <p
@@ -117,18 +158,20 @@ const BAD = 'bg-error-container text-error-container-foreground'
 export function IncidentList({
   incidents,
   live,
-  since
+  since,
+  empty = 'Nothing to show yet.'
 }: {
   incidents: (Incident & { site: Site })[]
   /** Knows that a site is back before the monitor has recorded it. */
   live?: LiveStatus
   since?: string
+  empty?: string
 }) {
   if (!incidents.length) {
     return (
       <p className="flex items-center gap-4 rounded-2xl bg-card p-5">
         <RowIcon icon={Check} className={GOOD} />
-        {since ? `None since monitoring began on ${formatDate(since)}.` : 'Nothing to show yet.'}
+        {since ? `None since monitoring began on ${formatDate(since)}.` : empty}
       </p>
     )
   }

@@ -6,28 +6,26 @@ import type { CheckResult } from '@/lib/check'
 import { formatMs } from '@/lib/format'
 import { formatUptime, lastDays, uptime, type SiteHistory } from '@/lib/history'
 import type { Site } from '@/lib/sites'
+import { cn } from '@/lib/utils'
 import { Sparkline } from './load-chart'
 import { StateChip } from './parts'
 import { UptimeBars } from './uptime-strip'
 
 const SHOWN_DAYS = 30
 
-/** The whole card opens the site's own page. */
-export function SiteCard({
-  site,
-  history,
-  current,
-  now
-}: {
+interface SiteProps {
   site: Site
   history: SiteHistory
   current?: CheckResult
   now: number
-}) {
+}
+
+/** The whole card opens the site's own page. An odd card at the end takes the full row. */
+export function SiteCard({ site, history, current, now }: SiteProps) {
   const percent = uptime(lastDays(history.days, SHOWN_DAYS, now))
 
   return (
-    <li className="relative flex flex-col rounded-2xl bg-card p-5 sm:p-6">
+    <li className="relative flex flex-col rounded-2xl bg-card p-5 sm:p-6 md:last:odd:col-span-2">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           <h3 className="text-xl font-semibold sm:text-2xl">
@@ -50,6 +48,8 @@ export function SiteCard({
         </div>
         <StateChip result={current} />
       </div>
+
+      <p className="mt-1">{site.about}.</p>
 
       {current && !current.ok && (
         <p className="mt-3 rounded-xl bg-error-container px-4 py-3 text-error-container-foreground">
@@ -74,11 +74,39 @@ export function SiteCard({
   )
 }
 
-function Figure({ label, value }: { label: string; value: string }) {
+/** The same facts on one line, to compare sites. */
+export function SiteRow({ site, history, current, now }: SiteProps) {
+  const percent = uptime(lastDays(history.days, SHOWN_DAYS, now))
   return (
-    <p className="shrink-0">
+    <li>
+      <Link
+        href={`/${site.id}`}
+        className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-3 px-5 py-4 state-layer sm:px-6 md:grid-cols-[minmax(0,1fr)_minmax(0,16rem)_5rem_5rem_7rem]"
+      >
+        <span className="min-w-0">
+          <span className="block text-lg font-semibold">{site.name}</span>
+          <span className="block truncate text-muted-foreground">
+            {current && !current.ok ? `${current.reason}.` : new URL(site.url).hostname}
+          </span>
+        </span>
+        <UptimeBars days={history.days} now={now} length={SHOWN_DAYS} className="h-7 max-md:hidden" />
+        <span className="flex gap-x-8 max-md:order-last max-md:col-span-2 md:contents">
+          <Figure label="Uptime" value={percent === undefined ? 'No data' : formatUptime(percent)} small />
+          <Figure label="Load time" value={typeof current?.ms === 'number' ? formatMs(current.ms) : 'No data'} small />
+        </span>
+        <span className="justify-self-end">
+          <StateChip result={current} />
+        </span>
+      </Link>
+    </li>
+  )
+}
+
+function Figure({ label, value, small }: { label: string; value: string; small?: boolean }) {
+  return (
+    <span className="shrink-0">
       <span className="block text-sm text-muted-foreground">{label}</span>
-      <span className="text-xl font-medium">{value}</span>
-    </p>
+      <span className={cn('font-medium', !small && 'text-xl')}>{value}</span>
+    </span>
   )
 }

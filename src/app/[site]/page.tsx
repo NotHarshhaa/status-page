@@ -1,8 +1,7 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { ArrowLeft } from 'lucide-react'
 import { SiteDetails } from '@/components/site-details'
+import { SiteNav } from '@/components/site-nav'
 import { emptySite } from '@/lib/history'
 import { loadHistory } from '@/lib/load-history'
 import { SITES } from '@/lib/sites'
@@ -36,13 +35,7 @@ export default async function Page(props: Props) {
 
   return (
     <>
-      <Link
-        href="/"
-        className="mb-2 -ml-3 inline-flex min-h-11 items-center gap-2 rounded-full px-3 font-medium text-primary state-layer"
-      >
-        <ArrowLeft aria-hidden className="size-5" />
-        All sites
-      </Link>
+      <SiteNav current={site.id} />
       <div className="space-y-12 sm:space-y-14">
         <SiteDetails
           site={site}

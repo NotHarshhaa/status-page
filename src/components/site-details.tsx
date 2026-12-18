@@ -3,7 +3,16 @@
 import { useState, type ReactNode } from 'react'
 import { ArrowUpRight, Check, Copy } from 'lucide-react'
 import { formatAgo, formatDate, formatMs } from '@/lib/format'
-import { formatUptime, KEEP_DAYS, lastDays, STALE_MS, uptime, uptimeToday, type SiteHistory } from '@/lib/history'
+import {
+  formatUptime,
+  KEEP_DAYS,
+  lastDays,
+  monitoredSince,
+  STALE_MS,
+  uptime,
+  uptimeToday,
+  type SiteHistory
+} from '@/lib/history'
 import { STATUS_URL, type Site } from '@/lib/sites'
 import { LoadChart } from './load-chart'
 import { CheckButton, DeploymentList, Figures, Hero, IncidentList, Notice, Section } from './parts'
@@ -94,7 +103,7 @@ export function SiteDetails({
           <IncidentList
             incidents={history.incidents.map((incident) => ({ site, ...incident }))}
             live={live}
-            since={startedAt}
+            since={monitoredSince(history, startedAt)}
           />
         </Section>
         <Section title="Deployments">
@@ -131,6 +140,7 @@ export function SiteDetails({
         )}
         <Section title="About this site">
           <dl className="group-list">
+            <Row label="What it is">{site.about}</Row>
             <Row label="Address">
               <a href={site.url} className="underline underline-offset-4">
                 {new URL(site.url).hostname}
@@ -141,7 +151,13 @@ export function SiteDetails({
                 {site.repo}
               </a>
             </Row>
-            {certificateExpires && <Row label="Security certificate">Valid until {formatDate(certificateExpires)}</Row>}
+            {typeof certificateDays === 'number' && (
+              <Row label="Security certificate">
+                {certificateDays < 0
+                  ? `Expired on ${formatDate(certificateExpires!)}`
+                  : `Valid until ${formatDate(certificateExpires!)}, ${certificateDays} ${certificateDays === 1 ? 'day' : 'days'} left`}
+              </Row>
+            )}
             <Row label="Badge for a README">
               <Badge site={site} />
             </Row>
